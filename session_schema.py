@@ -66,7 +66,7 @@ def from_session_document(document: "SessionDocument") -> StandardSession:
         created_at=document.created_at,
         modified_at=document.modified_at,
         exchanges=tuple(
-            StandardExchange(exchange.timestamp, exchange.role, exchange.text)
+            StandardExchange(exchange.created_at, exchange.role, exchange.text)
             for exchange in document.exchanges
         ),
         metadata=dict(document.metadata),
