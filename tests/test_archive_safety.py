@@ -11,6 +11,7 @@ import sys
 import zipfile
 
 import pytest
+import anamnesis.encryption as encryption_module
 import anamnesis.service as service_module
 from anamnesis.index import AnamnesisIndex
 from anamnesis.models import Exchange, SessionDocument, SourceAuthorization
@@ -540,7 +541,7 @@ def test_privacy_audit_reports_missing_sqlcipher_dependency_when_encryption_is_e
         encoding="utf-8",
     )
 
-    monkeypatch.setattr(service_module, "supports_sqlcipher", lambda: False)
+    monkeypatch.setattr(encryption_module, "supports_sqlcipher", lambda: False)
     service = AnamnesisService(workspace_root=workspace, home=tmp_path / "home")
     audit = service.privacy_audit()
 
@@ -578,7 +579,7 @@ def test_privacy_audit_reports_invalid_encrypted_db_key_verification(
     with sqlite3.connect(database_path) as connection:
         connection.execute("CREATE TABLE marker (id INTEGER PRIMARY KEY)")
 
-    monkeypatch.setattr(service_module, "supports_sqlcipher", lambda: True)
+    monkeypatch.setattr(encryption_module, "supports_sqlcipher", lambda: True)
     monkeypatch.setattr(
         service_module,
         "probe_sqlcipher_connection",

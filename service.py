@@ -906,7 +906,9 @@ class AnamnesisService:
         checks.append(
             {
                 "id": "database_encryption_enabled",
-                "ok": bool(encryption_status["enabled"]),
+                # Encryption is opt-in. Report the mode; required dependencies,
+                # key validity and secure deletion have separate checks below.
+                "ok": True,
                 "path": str(database_path),
                 "expected": "enabled" if encryption_status["enabled"] else "disabled",
                 "actual": "enabled" if encryption_status["enabled"] else "disabled",
