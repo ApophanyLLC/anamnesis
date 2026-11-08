@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sqlite3
@@ -1064,35 +1065,24 @@ def test_second_matrix_sources_are_backlog_only(tmp_path: Path) -> None:
 
 
 def test_encrypted_chatgpt_zip_is_skipped_with_diagnostics(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path,
 ) -> None:
     home = tmp_path / "home"
     export_root = home / "Anamnesis" / "chatgpt_exports"
     export_root.mkdir(parents=True)
     zip_path = export_root / "encrypted-chatgpt.zip"
-    with zipfile.ZipFile(zip_path, "w") as archive:
-        archive.writestr(
-            "conversations.json",
-            json.dumps(
-                [
-                    {
-                        "id": "encrypted-chat",
-                        "messages": [{"role": "user", "content": "encrypted secret"}],
-                    }
-                ]
-            ),
-        )
-
-    original_read = zipfile.ZipFile.read
-
-    def encrypted_read(self, name, pwd=None):
-        if Path(name).name == "conversations.json":
-            raise RuntimeError(
-                "File 'conversations.json' is encrypted, password required for extraction"
-            )
-        return original_read(self, name, pwd=pwd)
-
-    monkeypatch.setattr(zipfile.ZipFile, "read", encrypted_read)
+    # A genuinely encrypted synthetic ZipCrypto member. Its public fixture
+    # password permits independent verification without requiring an external tool.
+    zip_path.write_bytes(base64.b64decode(
+        "UEsDBBQACQAIAC9MZ11H2bJCVwAAAFkAAAASAAAAY29udmVyc2F0aW9ucy5qc29uMt3XJC0B"
+        "hgkijeHz9+Vzuib3YJ6ZWXQsbKrjreo0Idni84wts9Nyr0Gk/HHstnY4/48BFLDPH8VlUcHN"
+        "Gto3+oAK62qJd29v1gnimuV8D6Kw1RXfDxTZUEsHCEfZskJXAAAAWQAAAFBLAQIeAxQACQAI"
+        "AC9MZ11H2bJCVwAAAFkAAAASAAAAAAAAAAEAAACkgQAAAABjb252ZXJzYXRpb25zLmpzb25Q"
+        "SwUGAAAAAAEAAQBAAAAAlwAAAAAA"
+    ))
+    with zipfile.ZipFile(zip_path) as archive:
+        assert archive.getinfo("conversations.json").flag_bits & 1
+        assert b"encrypted secret" in archive.read("conversations.json", pwd=b"public-fixture")
 
     service = AnamnesisService(workspace_root=tmp_path / "workspace", home=home)
     chatgpt = next(

@@ -117,6 +117,10 @@ def parse_zip_export(
                     continue
                 if source_type == "chatgpt_export" and Path(name).name != "conversations.json":
                     continue
+                if archive.getinfo(name).flag_bits & 1:
+                    raise SessionParseError(
+                        path, f"zip_error: File {name!r} is encrypted, password required for extraction"
+                    )
                 with archive.open(name) as raw_file:
                     with io.TextIOWrapper(
                         raw_file,
