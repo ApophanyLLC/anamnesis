@@ -103,15 +103,9 @@ def _build_discover_tour(
             has_authorized_source = True
             break
     tutorial = [
-        "Anamnesis intentionally reads only narrow, product-owned discovery paths so it can’t silently crawl "
-        "Downloads or Documents folders and index unrelated sensitive files.",
-        "Cloud products are manual-only in this release: copy exports into explicit folders like "
-        "~/Anamnesis/imports/<product> (or ~/Anamnesis/chatgpt_exports) before authorization.",
-        "Cloud products are manual-only in this release. "
-        "To index them, export data from the vendor UI and place files in the listed import paths.",
-        "For each source below, run: copy exports into path -> authorize -> index.",
-        "When exports are ready, run `anamnesis authorize <source_id>` for each source.",
-        "After authorization, run `anamnesis index` to ingest content.",
+        "Only narrow, product-owned discovery paths are inspected. Downloads and Documents are outside this inventory.",
+        "For each manual source, copy exports into path, then authorize the source and run the indexer.",
+        "Cloud products use explicit export folders such as ~/Anamnesis/imports/<product> or ~/Anamnesis/chatgpt_exports.",
     ]
     persona_modes = [
         {
@@ -484,6 +478,8 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     discover = sub.add_parser("discover", help="Inventory known AI session sources")
+    discover.add_argument("--home", type=Path, default=argparse.SUPPRESS,
+                          help="Home directory override for discovery.")
     discover.add_argument(
         "--quiet",
         action="store_true",
