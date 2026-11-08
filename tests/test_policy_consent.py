@@ -139,3 +139,41 @@ def test_authorize_can_keep_legacy_mode_on_escalation(
     assert authorization.policy_snapshot["accepted_file_shapes"] == list(
         original_snapshot["accepted_file_shapes"]
     )
+
+
+def test_grants_with_policy_digest_in_both_fields_require_matching_snapshot(tmp_path):
+    home = tmp_path / "home"
+    source = home / ".codex" / "sessions"
+    source.mkdir(parents=True)
+    (source / "session.json").write_text(json.dumps({
+        "id": "old-grant", "messages": [{"role": "user", "content": "memory"}]
+    }))
+    workspace = tmp_path / "workspace"
+    service = AnamnesisService(workspace_root=workspace, home=home)
+    discovered = next(item for item in service.discover() if item.source_type == "codex")
+    def reported_policy(reader):
+        return next(row for row in reader.status()["sources"] if row["source_id"] == discovered.source_id)
+
+    assert reported_policy(service)["policy_mode"] == "not_authorized"
+    grant = service.authorize(discovered.source_id)
+    assert reported_policy(service)["policy_id"] == grant.policy_id
+    assert reported_policy(service)["policy_snapshot"] == grant.policy_snapshot
+    assert grant.definition_id == discovered.definition_id
+    assert grant.policy_id != grant.definition_id
+
+    manifest_path = workspace / "sources.authorization.json"
+    manifest = json.loads(manifest_path.read_text())
+    record = manifest["sources"][0]
+    record["definition_id"] = record["policy_id"]
+    manifest_path.write_text(json.dumps(manifest))
+    reopened = AnamnesisService(workspace_root=workspace, home=home)
+    assert reported_policy(reopened)["policy_mode"] == "current"
+    assert reported_policy(reopened)["policy_id"] == grant.policy_id
+    assert reopened.index_authorized_sources() == {"chunks": 1, "documents": 1, "sources": 1}
+
+    record["policy_snapshot"]["file_suffixes"] = [".txt"]
+    manifest_path.write_text(json.dumps(manifest))
+    reopened = AnamnesisService(workspace_root=workspace, home=home)
+    refused = reopened.index_authorized_sources()
+    assert refused["source_errors"] == 1
+    assert refused["source_error_diagnostics"][0]["reason"].startswith("source_policy_drift:")

@@ -237,7 +237,16 @@ class AnamnesisService:
                 continue
 
             policy_snapshot = authorization.policy_snapshot
-            policy_id = authorization.policy_id or authorization.definition_id
+            definition_id = authorization.definition_id
+            # Older grants wrote the policy digest in both fields. Resolve only a
+            # complete, unchanged policy snapshot, leaving any drift for consent.
+            if (
+                definition_id
+                and definition_id == authorization.policy_id
+                and policy_snapshot == policy_snapshot_for_definition(source_definition)
+                and definition_id == policy_id_for_snapshot(policy_snapshot)
+            ):
+                definition_id = source_definition.definition_id
             ignored_files_due_to_policy_restriction = 0
             effective_file_suffixes = source_definition.file_suffixes
             if authorization.policy_mode == "legacy" and policy_snapshot:
@@ -252,12 +261,12 @@ class AnamnesisService:
                     )
                 )
             else:
-                if policy_id:
-                    registered_definition = source_definitions_by_id.get(policy_id)
+                if definition_id:
+                    registered_definition = source_definitions_by_id.get(definition_id)
                     if registered_definition is None:
                         reason = (
                             "source_policy_drift: "
-                            f"unknown_definition_id={policy_id}"
+                            f"unknown_definition_id={definition_id}"
                         )
                         source_error_diagnostics.append(
                             {
@@ -287,7 +296,7 @@ class AnamnesisService:
                     if registered_definition.definition_id != source_definition.definition_id:
                         reason = (
                             "source_policy_drift: "
-                            f"unknown_definition_id={policy_id}"
+                            f"unknown_definition_id={definition_id}"
                         )
                         source_error_diagnostics.append(
                             {

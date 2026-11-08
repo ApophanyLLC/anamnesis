@@ -36,7 +36,7 @@ class AuthorizationStore:
             display_name=source.display_name,
             path=source.path,
             authorized=True,
-            definition_id=policy_id or source.definition_id,
+            definition_id=source.definition_id,
             policy_id=policy_id or source.definition_id,
             policy_snapshot=policy_snapshot,
             policy_mode=policy_mode,
