@@ -686,11 +686,11 @@ def main(argv: list[str] | None = None) -> int:
     except KeyError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    except ValueError as exc:
-        print(f"Invalid usage: {exc}", file=sys.stderr)
-        return 2
     except AnamnesisSearchError as exc:
         _print_json({"error": {"code": "invalid_search_query", "message": str(exc)}}, file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print(f"Invalid usage: {exc}", file=sys.stderr)
         return 2
     except RuntimeError as exc:
         print(f"Runtime error: {exc}", file=sys.stderr)
