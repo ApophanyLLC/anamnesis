@@ -451,7 +451,7 @@ class AnamnesisService:
                 )
                 try:
                     self._persist_source_status(
-                        authorization,
+                        authorization=authorization,
                         now_iso=now_iso,
                         source_last_status=source_last_status,
                         source_drift_detected=source_drift_detected,
