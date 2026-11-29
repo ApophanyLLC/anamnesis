@@ -165,7 +165,9 @@ class AnamnesisService:
         authorized_at: str | None = None,
     ) -> SourceAuthorization:
         source = self._source_by_id(source_id)
-        source_definition = definitions_by_source_type().get(source.source_type)
+        source_definition = definitions_by_definition_id().get(source.definition_id)
+        if source_definition is not None and source_definition.source_type != source.source_type:
+            raise ValueError("source definition type does not match discovered source")
         if policy_snapshot is None and source_definition is not None:
             policy_snapshot = policy_snapshot_for_definition(source_definition)
         if policy_id is None:
@@ -202,9 +204,17 @@ class AnamnesisService:
             counts["sources"] += 1
             now_iso = _now_utc_iso()
             discovered_source = discovered_sources_by_id.get(authorization.source_id)
-            source_definition = source_definitions_by_type.get(
-                authorization.source_type
+            source_definition = (
+                source_definitions_by_id.get(discovered_source.definition_id)
+                if discovered_source is not None
+                else source_definitions_by_type.get(authorization.source_type)
             )
+            # Keep the existing drift diagnostic for a missing registered identity;
+            # the identity check below still refuses to index the stale grant.
+            if source_definition is None:
+                source_definition = source_definitions_by_type.get(authorization.source_type)
+            if source_definition is not None and source_definition.source_type != authorization.source_type:
+                source_definition = None
             source_error_summary = self._empty_error_summary()
             source_sync_warnings: list[str] = []
             if source_definition is None:
@@ -293,7 +303,13 @@ class AnamnesisService:
                             sync_warnings=source_sync_warnings,
                         )
                         continue
-                    if registered_definition.definition_id != source_definition.definition_id:
+                    if (
+                        registered_definition.definition_id != source_definition.definition_id
+                        or (
+                            discovered_source is not None
+                            and discovered_source.definition_id != source_definition.definition_id
+                        )
+                    ):
                         reason = (
                             "source_policy_drift: "
                             f"unknown_definition_id={definition_id}"

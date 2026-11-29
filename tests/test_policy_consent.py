@@ -74,11 +74,8 @@ def test_authorize_requires_interactive_accept_log_for_escalation(
     )
 
     monkeypatch.setattr(
-        "anamnesis.cli.definitions_by_source_type",
-        lambda: {
-            **base_definitions,
-            codex.source_type: escalated_definition,
-        },
+        "anamnesis.cli.definitions_by_definition_id",
+        lambda: {codex.definition_id: escalated_definition},
     )
     monkeypatch.setattr("builtins.input", _input_sequence(["1", "accept log"]))
 
@@ -123,11 +120,8 @@ def test_authorize_can_keep_legacy_mode_on_escalation(
         definition_id="",
     )
     monkeypatch.setattr(
-        "anamnesis.cli.definitions_by_source_type",
-        lambda: {
-            **definitions,
-            codex.source_type: escalated_definition,
-        },
+        "anamnesis.cli.definitions_by_definition_id",
+        lambda: {codex.definition_id: escalated_definition},
     )
     monkeypatch.setattr("builtins.input", _input_sequence(["2"]))
 

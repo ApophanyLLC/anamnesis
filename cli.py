@@ -22,7 +22,7 @@ from .models import (
     policy_snapshot_for_definition,
 )
 from .service import AnamnesisService
-from .registry import definitions_by_source_type
+from .registry import definitions_by_definition_id, definitions_by_source_type
 
 
 
@@ -380,8 +380,9 @@ def _prompt_authorize_with_policy_review(
     if authorization is None or not authorization.policy_snapshot:
         return service.authorize(source_id)
 
-    source_definitions = definitions_by_source_type()
-    source_definition = source_definitions.get(source.source_type)
+    source_definition = definitions_by_definition_id().get(source.definition_id)
+    if source_definition is not None and source_definition.source_type != source.source_type:
+        raise ValueError("source definition type does not match discovered source")
     if source_definition is None:
         return service.authorize(source_id)
 
